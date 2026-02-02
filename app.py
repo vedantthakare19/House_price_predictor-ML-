@@ -5,6 +5,8 @@ This API uses the trained XGBoost model to predict house prices based on propert
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, validator
 from typing import Optional
 import pandas as pd
@@ -13,6 +15,7 @@ import joblib
 import uvicorn
 from datetime import datetime
 import logging
+import os
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -175,9 +178,15 @@ async def startup_event():
     load_model_artifacts()
 
 
+# Mount static files
+if os.path.exists("static"):
+    app.mount("/static", StaticFiles(directory="static"), name="static")
+
 @app.get("/")
 async def root():
-    """Root endpoint with API information"""
+    """Root endpoint - serve HTML interface"""
+    if os.path.exists("static/index.html"):
+        return FileResponse("static/index.html")
     return {
         "message": "Real Estate Price Prediction API",
         "version": "1.0.0",
@@ -185,7 +194,8 @@ async def root():
             "health": "/health",
             "predict": "/predict (POST)",
             "batch_predict": "/batch_predict (POST)",
-            "model_info": "/model_info"
+            "model_info": "/model_info",
+            "docs": "/docs"
         }
     }
 
